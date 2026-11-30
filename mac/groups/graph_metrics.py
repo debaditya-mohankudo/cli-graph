@@ -195,11 +195,11 @@ def register(registry):
         p.add_argument("--stale-only", action="store_true", default=UNSET,
                        help="only metrics older than the last NSE session")
         p.add_argument("--node", default=UNSET, help="substring filter on node id or metric")
-        p.add_argument("--full", action="store_true", help="every field, with the whole source text")
+        p.add_argument("--full", action="store_true", help="every field, with the whole source text, and expired futures contracts")
 
     @registry.verb("graph_metrics", "freshness", mode="read",
-                   desc="which graph metrics are stale or current against the last NSE session (`expected`): per-graph counts and dates; --graph-file lists metrics by node and newest date; --node adds source, confidence and row count; run before any fallback fetch",
+                   desc="which graph metrics are stale or current against the last NSE session (`expected`): per-graph counts and dates; --graph-file lists metrics by node and newest date; --node adds source, confidence and row count; run before any fallback fetch; expired futures contracts show only with --full",
                    args=fresh_args)
     def freshness(ns):
-        report = _run("freshness", *_opts(ns, "graph_file", "stale_only", "node"))
+        report = _run("freshness", *_opts(ns, "graph_file", "stale_only", "node", full="--include-expired"))
         return report if ns.full else compact_freshness(report, ns)

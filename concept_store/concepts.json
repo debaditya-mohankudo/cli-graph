@@ -55,10 +55,11 @@
       "contracts": [
         "--full returns the handler's result untouched; the default keeps the top-level list/object shape",
         "calendar list_events defaults to start and title, plus calendar when not filtered by one",
-        "graph_metrics freshness is shaped by scope: no filter gives one entry per graph (metrics, stale, oldest, newest); --graph-file gives {node_id, as_of, metrics[]}; --node gives per-metric rows without expected/unit (and graph_file when filtered), source cut to 40 characters"
+        "graph_metrics freshness is shaped by scope: no filter gives one entry per graph (metrics, stale, oldest, newest); --graph-file gives {node_id, as_of, metrics[]}; --node gives per-metric rows without expected/unit (and graph_file when filtered), source cut to 40 characters",
+        "graph_metrics freshness --full also passes --include-expired, so expired futures contracts appear only under --full"
       ],
       "created_at": "2026-11-30T08:59:09.034645+00:00",
-      "description": "Default output shaping for verbs whose results are large. Generated verbs opt in through gen_groups.COMPACT (shaping function, --full help); hand-written graph_metrics wires --full itself (task:eaefe8b3, task:595fe3c2).",
+      "description": "Default output shaping for verbs whose results are large; --full restores every field.",
       "evidence": [
         "mac/groups/_compact.py:compact_events",
         "mac/groups/_compact.py:compact_freshness",
@@ -69,7 +70,7 @@
         "Shaping lives in the CLI layer; local-mac handlers and graph_metrics logic are not changed to shape output",
         "calendar get_events_by_date and get_upcoming_events are not compacted"
       ],
-      "last_validated": "2026-11-30T18:50:14.275281+00:00",
+      "last_validated": "2026-11-30T19:02:17.206947+00:00",
       "module": "mac/groups/_compact.py",
       "name": "compact-verb-output",
       "related": [
@@ -608,6 +609,6 @@
     }
   },
   "meta": {
-    "updated_at": "2026-11-30T18:50:14.276090+00:00"
+    "updated_at": "2026-11-30T19:02:17.207033+00:00"
   }
 }

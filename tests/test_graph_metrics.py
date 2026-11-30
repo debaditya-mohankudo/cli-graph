@@ -42,6 +42,9 @@ class MetricsVerbs(unittest.TestCase):
                                    "--confidence", "primary")[3],
                          ["record", "n", "m", "2026-11-05", "4.5", "pct", "src", "--confidence", "primary"])
 
+    def test_freshness_full_asks_for_expired_contracts(self):
+        self.assertEqual(self.call("freshness", "--full")[3], ["freshness", "--include-expired"])
+
     def test_rows_maps_to_graph_metrics_limit(self):
         # mac's own --limit caps list results, so series' row cap is --rows on the verb
         self.assertEqual(self.call("series", "n", "--rows", "5")[3], ["series", "n", "--limit", "5"])
