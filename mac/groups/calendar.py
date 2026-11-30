@@ -3,6 +3,7 @@ import argparse
 
 from mac.cli import iso_date, iso_datetime
 from mac.groups._backend import call, given
+from mac.groups._compact import compact_events
 
 
 def register(registry):
@@ -10,11 +11,13 @@ def register(registry):
         p.add_argument('start_date', type=iso_datetime)
         p.add_argument('end_date', type=iso_datetime)
         p.add_argument('--calendar', default=argparse.SUPPRESS)
+        p.add_argument("--full", action="store_true", help="every field, including notes; the default is start and title")
 
     @registry.verb("calendar", "list_events", mode="read",
                    desc='list calendar events overlapping [start_date, end_date] (YYYY-MM-DD or full ISO-8601; a bare end date covers that whole day). Pass calendar (title or identifier, e.g. "market-watch") to query one calendar. Recurring events are expanded. Returns events sorted by start, with local ISO start/end', args=calendar_list_events_args)
     def calendar_list_events(ns):
-        return call('calendar', 'list_events', **given(ns, ('start_date', 'end_date', 'calendar')))
+        result = call('calendar', 'list_events', **given(ns, ('start_date', 'end_date', 'calendar')))
+        return result if ns.full else compact_events(result, ns)
 
     def calendar_add_event_args(p):
         p.add_argument('title')

@@ -10,6 +10,7 @@ overrides the repo path.
 from pathlib import Path
 
 from mac.contract import Failure
+from mac.groups._compact import compact_freshness
 from mac.groups.stock import UNSET, run_in_repo
 
 MODULE = "stock_tracker.utils.graph_metrics"
@@ -194,9 +195,11 @@ def register(registry):
         p.add_argument("--stale-only", action="store_true", default=UNSET,
                        help="only metrics older than the last NSE session")
         p.add_argument("--node", default=UNSET, help="substring filter on node id or metric")
+        p.add_argument("--full", action="store_true", help="every field, with the whole source text")
 
     @registry.verb("graph_metrics", "freshness", mode="read",
                    desc="which graph metrics are stale or current: newest stored date, source and row count per node and metric, checked against the last NSE session; run before any fallback fetch",
                    args=fresh_args)
     def freshness(ns):
-        return _run("freshness", *_opts(ns, "graph_file", "stale_only", "node"))
+        report = _run("freshness", *_opts(ns, "graph_file", "stale_only", "node"))
+        return report if ns.full else compact_freshness(report, ns)
