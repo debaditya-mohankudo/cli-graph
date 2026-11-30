@@ -198,7 +198,7 @@ def register(registry):
         p.add_argument("--full", action="store_true", help="every field, with the whole source text")
 
     @registry.verb("graph_metrics", "freshness", mode="read",
-                   desc="which graph metrics are stale or current: newest stored date, source and row count per node and metric, checked against the last NSE session; run before any fallback fetch",
+                   desc="which graph metrics are stale or current against the last NSE session (`expected`): per-graph counts and dates; --graph-file lists metrics by node and newest date; --node adds source, confidence and row count; run before any fallback fetch",
                    args=fresh_args)
     def freshness(ns):
         report = _run("freshness", *_opts(ns, "graph_file", "stale_only", "node"))
