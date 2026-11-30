@@ -50,6 +50,31 @@
       "name": "claude-root-fork",
       "related": []
     },
+    "compact-verb-output": {
+      "confidence": 0.8,
+      "contracts": [
+        "--full returns the handler's result untouched; the default drops fields but keeps the top-level list/object shape",
+        "calendar list_events defaults to start and title, plus calendar when not filtered by one; graph_metrics freshness drops expected/unit (and graph_file when filtered) and cuts source to 40 characters"
+      ],
+      "created_at": "2026-11-30T08:59:09.034645+00:00",
+      "description": "Default output shaping for verbs whose results are large. Generated verbs opt in through gen_groups.COMPACT (shaping function, --full help); hand-written graph_metrics wires --full itself (task:eaefe8b3).",
+      "evidence": [
+        "mac/groups/_compact.py:compact_events",
+        "mac/groups/_compact.py:compact_freshness",
+        "tools/gen_groups.py:COMPACT",
+        "tests/test_compact.py:CompactTest"
+      ],
+      "invariants": [
+        "Shaping lives in the CLI layer; local-mac handlers and graph_metrics logic are not changed to shape output",
+        "calendar get_events_by_date and get_upcoming_events are not compacted"
+      ],
+      "last_validated": "2026-11-30T08:59:09.035346+00:00",
+      "module": "mac/groups/_compact.py",
+      "name": "compact-verb-output",
+      "related": [
+        "generated-group-verbs"
+      ]
+    },
     "find-cli": {
       "confidence": 0.8,
       "contracts": [
@@ -153,7 +178,8 @@
         "A verb passes the handler only the arguments the user supplied: optional flags default to argparse.SUPPRESS and the call is `call(area, action, **given(ns, <handler param names>))`, so the handler's own defaults apply (task:2cea5538)",
         "A handler's `limit` is fed from the global --limit only when it was passed (given drops None)",
         "Generated modules import only from mac.groups._backend (call, given) plus argparse and cli.json_object when needed; handlers still load lazily through dispatcher.resolve",
-        "A list[int] / list[str] parameter becomes nargs='+' (type=int for list[int]); kind() checks for list before unwrapping a Union, so list[int] is never read as int (task:babafba2)"
+        "A list[int] / list[str] parameter becomes nargs='+' (type=int for list[int]); kind() checks for list before unwrapping a Union, so list[int] is never read as int (task:babafba2)",
+        "A verb listed in COMPACT also gets --full and imports its shaping function from mac.groups._compact (concept compact-verb-output)"
       ],
       "created_at": "2026-10-26T08:43:07.030455+00:00",
       "description": "Dev-time generator that writes mac/groups/<area>.py for the simple local-mac groups from DOMAIN_MAP and each handler's inspect.signature. The generated modules are committed so `mac` never imports handlers just to build its parser.",
@@ -182,7 +208,7 @@
         "Loading local-mac's tools.vault_rag must not import llama_index, because each `mac` call is a fresh process and that import costs about 1.2s. OllamaEmbedding is imported inside _get_embed_model in local-mac. ImportCostTest in tests/test_vault_rag.py checks sys.modules in a subprocess",
         "AREAS includes vault_rag (task:73cbda5d). Since task:371976dd its only verb is fts_vault (read); the removed index verbs leave a tombstone beside gen_groups.WRITE, and the test's WRITE copy has a matching comment. local-mac's code_rag and ollama_agent were deliberately left out of AREAS (0 calls; decision recorded on task:73cbda5d)"
       ],
-      "last_validated": "2026-11-25T02:46:33.094468+00:00",
+      "last_validated": "2026-11-30T08:59:10.350403+00:00",
       "module": "tools/gen_groups.py",
       "name": "generated-group-verbs",
       "related": [
@@ -581,6 +607,6 @@
     }
   },
   "meta": {
-    "updated_at": "2026-11-25T02:46:33.094544+00:00"
+    "updated_at": "2026-11-30T08:59:10.350483+00:00"
   }
 }
