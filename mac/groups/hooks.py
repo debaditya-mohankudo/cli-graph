@@ -1,9 +1,9 @@
-"""`mac hooks` — the hook server's event log, session id, checkpoint and hook logs, wrapping claude-hooks' hooks__* handlers.
+"""`mac hooks` — the hook server's event log, session id and hook logs, wrapping claude-hooks' hooks__* handlers.
 
 `last_response` reads the file claude-hooks' Stop hook overwrites after every
 response (~/.claude/last_response.md; CLAUDE_LAST_RESPONSE overrides).
-`session_id` and `checkpoint_query` call the hook server's HTTP port (8766)
-and report an error when it is not running.
+`session_id` calls the hook server's HTTP port (8766) and reports an error when
+it is not running.
 """
 import argparse
 import os
@@ -27,13 +27,6 @@ def register(registry):
     @registry.verb("hooks", "session_id", mode="read", desc="the current session's id and turn")
     def session_id(ns):
         return call("hooks", "session_id")
-
-    @registry.verb("hooks", "checkpoint_query", mode="read",
-                   desc="the live checkpoint for a session: injected memories, tool hints, context, keywords",
-                   args=lambda p: p.add_argument("--thread-id", dest="thread_id", default=UNSET,
-                                                 help="session id (default: the current session)"))
-    def checkpoint_query(ns):
-        return call("hooks", "checkpoint_query", **given(ns, ("thread_id",)))
 
     def logs_args(p):
         p.add_argument("--level", default=UNSET, help="INFO, WARNING, ERROR ...")

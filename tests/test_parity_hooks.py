@@ -63,7 +63,6 @@ class ForwardingTest(unittest.TestCase):
         (["vault_map", "find", "q", "--limit", "4"], "vault_map", "find", {"query": "q", "limit": 4}),
         (["hooks", "server_memory", "--n-events", "7"], "hooks", "server_memory", {"n_events": 7}),
         (["hooks", "session_id"], "hooks", "session_id", {}),
-        (["hooks", "checkpoint_query", "--thread-id", "t"], "hooks", "checkpoint_query", {"thread_id": "t"}),
         (["hooks", "read_logs_sqlite", "--level", "ERROR", "--search", "x", "--format", "json"], "hooks",
          "read_logs_sqlite", {"level": "ERROR", "search": "x", "format": "json"}),
     ]
