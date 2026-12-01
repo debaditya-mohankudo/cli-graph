@@ -1,6 +1,6 @@
 """`mac cli_log` — when each `mac` verb ran, with what arguments and outcome.
 
-Reads mcp_tool_calls in local-mac's tool_hints.sqlite, the one call log: local-mac's
+Reads mcp_tool_calls in local-mac's mac_tool_calls.sqlite, the one call log: local-mac's
 dispatcher writes a row for every verb routed through it, and mac.cli._run
 writes one for every other verb (task:80010ea1). Times are shown in local time;
 the table stores UTC. Rows from before 2026-11-06 have no result_id or session_id.
