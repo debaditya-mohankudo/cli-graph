@@ -170,6 +170,7 @@ repo.
 ```bash
 uv sync
 uv run python -m unittest discover -s tests   # whole suite
+FIND_CLI_EVAL=1 uv run python -m unittest tests.test_eval_fixture  # eval gates; off by default, new verbs are always scored
 uv run python tests/eval_find_cli.py          # find_cli hit-rate eval (90% subgraph + 90% seed + confident-wrong ceiling)
 uv run python -m graph.generate --check       # graph drift check
 ```

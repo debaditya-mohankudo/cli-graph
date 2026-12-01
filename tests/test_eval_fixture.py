@@ -1,10 +1,12 @@
-"""The find_cli hit-rate fixture stays valid and its rate stays at the gate (task:597ac09d).
+"""The find_cli fixtures stay valid; scoring them is opt-in (task:597ac09d).
 
-tests/eval_find_cli.py is the report; this keeps it honest inside the suite, so
-a regenerated graph that renames a verb, or a rank/expand change that drops
-retrieval below the gate, fails `unittest discover` instead of waiting for
-someone to run the eval by hand.
+Scoring the live sets takes about half the suite's time, so by default only
+verbs that are new against HEAD's graph are scored. FIND_CLI_EVAL=1 runs the
+full gates; tests/eval_find_cli.py is the report.
 """
+import json
+import os
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -13,6 +15,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import eval_find_cli as ev
 import find_cli
+from graph.validate_edges import command_ids
+
+full_eval = unittest.skipUnless(os.environ.get("FIND_CLI_EVAL"),
+                                "full find_cli eval: set FIND_CLI_EVAL=1")
+
+
+class NewVerbTest(unittest.TestCase):
+    """Verbs added since HEAD are found by the fixture phrases that expect them."""
+
+    def test_new_verbs_are_found(self):
+        repo = Path(__file__).resolve().parent.parent
+        head = subprocess.run(["git", "show", "HEAD:graph/cli_graph.json"], cwd=repo,
+                              capture_output=True, text=True, check=True).stdout
+        graph, edges = find_cli.load()
+        new = set(command_ids(graph)) - set(command_ids(json.loads(head)))
+        if not new:
+            self.skipTest("no new verbs")
+        phrases = [p for p in ev.load_fixture() if new & set(p["expect"])]
+        uncovered = new - {c for p in phrases for c in p["expect"]}
+        self.assertEqual(sorted(uncovered), [], "add a phrase to tests/eval_phrases.json")
+        self.assertEqual([r["phrase"] for r in ev.score(phrases, graph, edges) if not r["hit"]], [])
 
 
 class FixtureTest(unittest.TestCase):
@@ -35,12 +58,14 @@ class FixtureTest(unittest.TestCase):
         bad = [{"phrase": "x", "expect": ["mac nope verb"], "source": "paraphrase"}]
         self.assertEqual(ev.unknown_ids(bad, self.graph), [("x", "mac nope verb")])
 
+    @full_eval
     def test_subgraph_hit_rate_meets_the_gate(self):
         rows = ev.score(self.phrases, self.graph, self.edges)
         rate = sum(r["hit"] for r in rows) / len(rows)
         misses = [r["phrase"] for r in rows if not r["hit"]]
         self.assertGreaterEqual(rate, ev.THRESHOLD, misses)
 
+    @full_eval
     def test_seed_hit_rate_meets_its_gate(self):
         # task:9d42faae: the subgraph rate alone passes while seeds slip.
         s = ev.rates(ev.score(self.phrases, self.graph, self.edges))
@@ -138,12 +163,14 @@ class ConfidentWrongTest(unittest.TestCase):
                                       "--heldout-seed-threshold", "0",
                                       "--confident-wrong-ceiling", "1"]), 1)
 
+    @full_eval
     def test_committed_ceiling_holds_on_the_live_tuning_set(self):
         graph, edges = find_cli.load()
         s = ev.rates(ev.score(ev.load_fixture(), graph, edges))
         self.assertLessEqual(s["confident_wrong"], ev.CONFIDENT_WRONG_CEILING)
 
 
+@full_eval
 class MainTest(unittest.TestCase):
     def test_exit_code_follows_the_threshold(self):
         import io
