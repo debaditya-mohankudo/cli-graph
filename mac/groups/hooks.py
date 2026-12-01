@@ -90,3 +90,16 @@ def register(registry):
                    args=lambda p: p.add_argument("--days", type=float, required=True))
     def web_search_purge(ns):
         return call("web_search_cache", "purge", days=ns.days)
+
+    # Bash command audit (claude-hooks src/tools/bash_audit.py), written by the PreToolUse hook.
+    def audit_args(p):
+        p.add_argument("--search", default=UNSET, help="substring of the command")
+        p.add_argument("--since", default=UNSET, help="local YYYY-MM-DD[ HH:MM[:SS]]")
+        p.add_argument("--session", default=UNSET, help="session id or its first characters")
+        p.add_argument("--blocked", action="store_true", default=UNSET, help="only commands a hook gate denied")
+
+    @registry.verb("hooks", "bash_audit", mode="read",
+                   desc="audit log of every Bash command run in Claude Code sessions: time, session, directory, command, gate denial",
+                   args=audit_args)
+    def bash_audit(ns):
+        return call("bash_audit", "find", **given(ns, ("search", "since", "session", "blocked", "limit")))
