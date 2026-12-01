@@ -7,7 +7,7 @@
     "markets": ["stock", "market", "graph_metrics", "kospi"],
     "media": ["music", "podcasts", "sound"],
     "productivity": ["calendar", "notes", "reminders", "time"],
-    "system": ["cli", "cli_log", "encdb", "hooks", "storage", "system", "vpn"],
+    "system": ["cli", "cli_log", "encdb", "hooks", "sqlite", "storage", "system", "vpn"],
     "web": ["connector", "curl", "browser"]
   },
   "purposes": {

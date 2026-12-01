@@ -409,6 +409,25 @@
         "generated-group-verbs"
       ]
     },
+    "mac-sqlite-read-only": {
+      "confidence": 0.8,
+      "contracts": [],
+      "created_at": "2026-12-01T02:50:23.078068+00:00",
+      "description": "`mac sqlite list/schema/query`: read-only access to any SQLite file, plain or SQLCipher. Names are file stems searched in ROOTS; there is no per-database registry.",
+      "evidence": [
+        "tests/test_sqlite.py"
+      ],
+      "invariants": [
+        "Read-only is enforced by the open flag plus an authorizer allow-list (select, read, recursive, functions, PRAGMA data_version for FTS5), never by inspecting SQL text.",
+        "One statement per call (apsw would otherwise run several).",
+        "A name matching two files is refused, not resolved by precedence.",
+        "Query rows never reach the plaintext call log: the result dict carries no 'id' key."
+      ],
+      "last_validated": "2026-12-01T02:50:23.078567+00:00",
+      "module": "mac/groups/sqlite.py",
+      "name": "mac-sqlite-read-only",
+      "related": []
+    },
     "mac-stock-area": {
       "confidence": 0.8,
       "contracts": [
@@ -625,6 +644,6 @@
     }
   },
   "meta": {
-    "updated_at": "2026-11-30T19:29:17.127232+00:00"
+    "updated_at": "2026-12-01T02:50:23.078704+00:00"
   }
 }
