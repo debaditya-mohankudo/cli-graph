@@ -5,6 +5,7 @@
     "mac memory add": ["remember", "save"],
     "mac browser read": ["active", "page"],
     "mac browser open": ["live"],
-    "mac vault append": ["add"]
+    "mac vault append": ["add"],
+    "mac vault_log recent": ["recently", "lately", "opened", "worked"]
   }
 }
