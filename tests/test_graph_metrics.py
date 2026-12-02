@@ -54,6 +54,18 @@ class MetricsVerbs(unittest.TestCase):
         self.assertEqual(self.call("get", "n", "m", "--as-of", "2026-11-05", "--rows", "3")[3],
                          ["get", "n", "m", "--as-of", "2026-11-05", "--limit", "3"])
 
+    def test_series_and_get_are_grouped_by_default_and_full_keeps_every_point(self):
+        pt = {"node_id": "n", "metric": "m", "as_of": "2026-11-30", "value": 4.9, "value_text": None,
+              "unit": "pct", "source": "s", "confidence": "primary", "captured_at": "t", "graph_file": "g"}
+        out = json.dumps({"cmd": "get", "node_id": "n", "points": [pt, {**pt, "as_of": "2026-11-27"}]})
+        for verb in ("series", "get"):
+            default = json.loads(self.call(verb, "n", stdout=out)[1])
+            self.assertEqual(default["series"][0]["rows"], [["2026-11-30", 4.9], ["2026-11-27", 4.9]])
+            self.assertNotIn("points", default)
+            full = self.call(verb, "n", "--full", stdout=out)
+            self.assertEqual(len(json.loads(full[1])["points"]), 2)
+            self.assertNotIn("--full", full[3])
+
     def test_set_passes_new_metric_only_when_asked(self):
         base = ["n", "m", "2026-11-05", "4.5", "pct", "src"]
         self.assertEqual(self.call("set", *base)[3], ["set", *base])

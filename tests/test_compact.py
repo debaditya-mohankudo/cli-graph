@@ -2,13 +2,41 @@
 import argparse
 import unittest
 
-from mac.groups._compact import compact_events, compact_freshness
+from mac.groups._compact import compact_events, compact_freshness, compact_series
 
 EVENT = {"calendar": "market-watch", "calendarId": "x", "title": "CPI", "start": "2026-12-10T19:00:00",
          "end": "2026-12-10T20:00:00", "location": None, "notes": "long", "isAllDay": False}
 ROW = {"graph_file": "ontology/g.json", "node_id": "n", "metric": "m", "as_of": "2026-11-27",
        "source": "s" * 60, "confidence": None, "unit": "pct", "n_rows": 3,
        "expected": "2026-11-27", "stale": False}
+
+PT = {"node_id": "n", "metric": "m", "as_of": "2026-11-30", "value": 4.9, "value_text": None, "unit": "pct",
+      "source": "s", "confidence": "primary", "captured_at": "2026-12-01T00:00:00+00:00",
+      "graph_file": "ontology/g.json"}
+
+
+class CompactSeriesTest(unittest.TestCase):
+    def test_fixed_fields_appear_once_per_metric(self):
+        out = compact_series({"cmd": "get", "node_id": "n", "points": [PT, {**PT, "as_of": "2026-11-27", "value": 4.8}]})
+        self.assertEqual(out, {"cmd": "get", "node_id": "n", "series": [
+            {"metric": "m", "unit": "pct", "source": "s", "confidence": "primary",
+             "rows": [["2026-11-30", 4.9], ["2026-11-27", 4.8]]}]})
+
+    def test_two_sources_for_one_metric_are_both_kept(self):
+        out = compact_series({"points": [PT, {**PT, "source": "other", "value": 5.0}]})
+        self.assertEqual([g["source"] for g in out["series"]], ["s", "other"])
+
+    def test_text_value_is_kept_when_there_is_no_number(self):
+        out = compact_series({"points": [{**PT, "value": None, "value_text": "hold"}]})
+        self.assertEqual(out["series"][0]["rows"], [["2026-11-30", "hold"]])
+
+    def test_graph_file_is_named_only_when_several_graphs_answered(self):
+        self.assertNotIn("graph_file", compact_series({"points": [PT]})["series"][0])
+        out = compact_series({"points": [PT, {**PT, "graph_file": "ontology/h.json"}]})
+        self.assertEqual([g["graph_file"] for g in out["series"]], ["ontology/g.json", "ontology/h.json"])
+
+    def test_a_result_without_points_passes_through(self):
+        self.assertEqual(compact_series({"error": "x"}), {"error": "x"})
 
 
 class CompactTest(unittest.TestCase):

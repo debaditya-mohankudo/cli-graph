@@ -60,3 +60,29 @@ def _freshness_rows(rows, ns):
             row["source"] = source[:SOURCE_CHARS].rstrip() + "…"
         entries.append(row)
     return entries
+
+
+def compact_series(result, ns=None):
+    """graph_metrics series/get: the fixed fields once per group, not on every row (task:8810d10d).
+
+    `points` becomes `series`, one entry per (metric, graph_file, unit, source,
+    confidence) with `rows` of [as_of, value]; a value-less point carries its
+    value_text. A metric stored under two sources is two entries, so none is
+    lost. node_id is already at the top; captured_at and graph_file (when only
+    one graph answered) are dropped; --full keeps every field."""
+    points = result.get("points")
+    if not isinstance(points, list):
+        return result
+    multi_graph = len({p.get("graph_file") for p in points}) > 1
+    groups = {}
+    for p in points:
+        key = (p["metric"], p.get("graph_file") if multi_graph else None,
+               p.get("unit"), p.get("source"), p.get("confidence"))
+        value = p["value"] if p.get("value") is not None else p.get("value_text")
+        groups.setdefault(key, []).append([p["as_of"], value])
+    series = []
+    for (metric, graph_file, unit, source, confidence), rows in groups.items():
+        head = {"metric": metric, "graph_file": graph_file, "unit": unit, "source": source,
+                "confidence": confidence}
+        series.append({**{k: v for k, v in head.items() if v is not None}, "rows": rows})
+    return {**{k: v for k, v in result.items() if k != "points"}, "series": series}
