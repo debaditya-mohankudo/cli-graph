@@ -77,6 +77,7 @@
     {"phrase": "latest treasury yields", "expect": ["mac graph_metrics load_treasury_par", "mac graph_metrics series", "mac graph_metrics load_us_macro"], "source": "synonym"},
     {"phrase": "which graph metrics are stale", "expect": ["mac graph_metrics freshness"], "source": "synonym"},
     {"phrase": "download FRED series DFII10 real yield history", "expect": ["mac graph_metrics load_us_macro", "mac graph_metrics load_fed"], "source": "synonym"},
+    {"phrase": "declare how often a graph metric series updates", "expect": ["mac graph_metrics set_cadence"], "source": "synonym"},
     {"phrase": "record a hand-entered CDS level for a graph node", "expect": ["mac graph_metrics record"], "source": "synonym"},
     {"phrase": "store the FRED pull from safari", "expect": ["mac graph_metrics ingest_fred"], "source": "synonym"},
     {"phrase": "how much short position do fii have in kospi", "expect": ["mac kospi flows", "mac kospi pair"], "source": "transcript"},

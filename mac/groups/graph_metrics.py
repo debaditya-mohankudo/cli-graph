@@ -183,6 +183,17 @@ def register(registry):
         return _run("set", ns.node_id, ns.metric, ns.as_of, str(ns.value), ns.unit, ns.source,
                     *_opts(ns, "confidence", "graph_file", "new_metric"))
 
+    def cadence_args(p):
+        p.add_argument("node_id")
+        p.add_argument("metric")
+        p.add_argument("cadence", choices=("daily", "weekly", "monthly", "quarterly", "event"))
+
+    @registry.verb("graph_metrics", "set_cadence", mode="write",
+                   desc="declare how often a stored graph metric series updates (daily, weekly, monthly, quarterly, event) so freshness judges it overdue correctly, without writing a value",
+                   args=cadence_args)
+    def set_cadence(ns):
+        return _run("set-cadence", ns.node_id, ns.metric, ns.cadence)
+
     def latest_args(p):
         _graph_file(p, "default: the India market open graph")
         p.add_argument("--as-of", default=UNSET, help="YYYY-MM-DD (default: the newest stored session)")
@@ -199,10 +210,14 @@ def register(registry):
                        help="only metrics older than the last NSE session")
         p.add_argument("--node", default=UNSET, help="substring filter on node id or metric")
         p.add_argument("--full", action="store_true", help="every field, with the whole source text, and expired futures contracts")
+        p.add_argument("--cadence-report", action="store_true", default=UNSET,
+                       help="only series whose declared cadence disagrees with their stored dates")
 
     @registry.verb("graph_metrics", "freshness", mode="read",
                    desc="which graph metrics are stale or current against the last NSE session (`expected`): per-graph counts and dates; --graph-file lists metrics by node and newest date; --node adds source, confidence and row count; run before any fallback fetch; expired futures contracts show only with --full",
                    args=fresh_args)
     def freshness(ns):
-        report = _run("freshness", *_opts(ns, "graph_file", "stale_only", "node", full="--include-expired"))
-        return report if ns.full else compact_freshness(report, ns)
+        report = _run("freshness", *_opts(ns, "graph_file", "stale_only", "node", "cadence_report",
+                                           full="--include-expired"))
+        # the report's point is each row's two cadences, which the compact shapes drop
+        return report if ns.full or hasattr(ns, "cadence_report") else compact_freshness(report, ns)
