@@ -19,3 +19,8 @@ package = false
 
 [tool.uv.sources]
 claude-for-mac-local = { path = "../claude_for_mac_local", editable = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
