@@ -97,7 +97,7 @@ def int_or_str(text):
 def build_parser(verb):
     parser = _Parser(prog=f"mac {verb.area} {verb.name}", description=verb.desc)
     parser.add_argument("--limit", type=_positive_int, default=None,
-                        help="max items for list results (default 100)")
+                        help="max items for list results (default 100); some verbs also apply it themselves")
     parser.add_argument("--json", action="store_true",
                         help="accepted for compatibility; output is always JSON")
     if verb.configure:

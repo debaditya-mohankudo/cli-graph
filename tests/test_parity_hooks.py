@@ -45,6 +45,7 @@ class ForwardingTest(unittest.TestCase):
          {"memories": [{"name": "x", "type": "user", "body": "y"}]}),
         (["memory", "search", "q", "--type", "project", "--detail", "full"], "memory", "search",
          {"query": "q", "type": "project", "detail": "full"}),
+        (["memory", "search", "q", "--limit", "3"], "memory", "search", {"query": "q", "limit": 3}),
         (["memory", "list"], "memory", "list", {}),
         (["memory", "get", "s"], "memory", "get", {"name": "s"}),
         (["memory", "tool_hints", "--top-n", "5"], "memory", "tool_hints", {"top_n": 5}),

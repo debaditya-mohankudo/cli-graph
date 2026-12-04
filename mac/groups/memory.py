@@ -66,7 +66,7 @@ def register(registry):
     @registry.verb("memory", "search", mode="read",
                    desc="search memories by keyword across name, tags and body", args=search_args)
     def search(ns):
-        return call("memory", "search", **given(ns, ("query", "type", "detail")))
+        return call("memory", "search", **given(ns, ("query", "type", "detail", "limit")))
 
     @registry.verb("memory", "list", mode="read", desc="list memories, optionally of one type",
                    args=lambda p: p.add_argument("--type", default=UNSET, choices=TYPES))
