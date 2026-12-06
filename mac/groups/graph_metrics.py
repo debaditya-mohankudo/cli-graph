@@ -186,10 +186,10 @@ def register(registry):
     def cadence_args(p):
         p.add_argument("node_id")
         p.add_argument("metric")
-        p.add_argument("cadence", choices=("daily", "weekly", "monthly", "quarterly", "event"))
+        p.add_argument("cadence", choices=("daily", "weekly", "monthly", "quarterly", "event", "retired"))
 
     @registry.verb("graph_metrics", "set_cadence", mode="write",
-                   desc="declare how often a stored graph metric series updates (daily, weekly, monthly, quarterly, event) so freshness judges it overdue correctly, without writing a value",
+                   desc="declare how often a stored graph metric series updates (daily, weekly, monthly, quarterly, event, or retired = no longer updated, never stale) so freshness judges it overdue correctly, without writing a value",
                    args=cadence_args)
     def set_cadence(ns):
         return _run("set-cadence", ns.node_id, ns.metric, ns.cadence)
