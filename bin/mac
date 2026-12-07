@@ -8,4 +8,4 @@
 here=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 py=${MAC_PYTHON:-$here/.venv/bin/python}
 [ -x "$py" ] || py=python3
-PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" exec "$py" -m mac "$@"
+PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" exec "$py" -P -m mac "$@"
