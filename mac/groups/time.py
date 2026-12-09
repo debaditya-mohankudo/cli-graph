@@ -16,7 +16,7 @@ def register(registry):
         p.add_argument('--reminder', default=argparse.SUPPRESS, action="store_true")
 
     @registry.verb("time", "alarm", mode="write",
-                   desc='set an alarm at HH:MM (24h). Optionally also creates an Apple Reminder', args=time_alarm_args)
+                   desc='set an alarm at HH:MM (24h): at that hour plays the Glass sound and shows an alert. Optionally also creates an Apple Reminder', args=time_alarm_args)
     def time_alarm(ns):
         return call('time', 'alarm', **given(ns, ('time', 'label', 'reminder')))
 
@@ -25,7 +25,7 @@ def register(registry):
         p.add_argument('--label', default=argparse.SUPPRESS)
 
     @registry.verb("time", "wait", mode="write",
-                   desc='start a countdown timer for N minutes. Fires a macOS notification when done', args=time_wait_args)
+                   desc='start a countdown timer for N minutes (play a sound after N minutes): when it ends plays the Glass sound on repeat and shows an alert', args=time_wait_args)
     def time_wait(ns):
         return call('time', 'wait', **given(ns, ('minutes', 'label')))
 
