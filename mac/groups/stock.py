@@ -8,6 +8,9 @@ import argparse
 import json
 import os
 import subprocess
+import urllib.parse
+import urllib.request
+from datetime import datetime, time
 from pathlib import Path
 
 from mac.contract import Failure
@@ -60,6 +63,60 @@ for t in sys.argv[1:]:
         out.append({"ticker": t, "error": str(e)})
 print(json.dumps({"as_of": now.isoformat(timespec="seconds"), "session_open": session_open, "quotes": out}))
 """
+
+CNBC_QUOTE_URL = "https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol"
+
+
+def _session(at):
+    """Session of a US Eastern timestamp. CNBC labels overnight prints PRE_MKT, so go by the clock."""
+    if time(4) <= at.time() < time(9, 30):
+        return "pre_market"
+    if time(16) <= at.time() < time(20):
+        return "after_hours"
+    if at.time() >= time(20) or at.time() < time(4):
+        return "overnight"
+    return "regular"
+
+
+def _cnbc_extended(tickers):
+    """{ticker: latest extended-hours or overnight print} from CNBC's quote JSON."""
+    query = urllib.parse.urlencode({"symbols": "|".join(tickers), "requestMethod": "itv",
+                                    "noform": 1, "exthrs": 1, "output": "json"})
+    req = urllib.request.Request(f"{CNBC_QUOTE_URL}?{query}", headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        rows = json.load(resp)["FormattedQuoteResult"]["FormattedQuote"]
+    num = lambda v: float(v.replace(",", "").rstrip("%"))
+    out = {}
+    for row in rows:
+        ext = row.get("ExtendedMktQuote")
+        if not ext:
+            continue
+        try:
+            at = datetime.strptime(ext["last_time"], "%Y-%m-%dT%H:%M:%S.%f%z")
+            out[row["symbol"].upper()] = {
+                "price": num(ext["last"]), "change_pct": num(ext["change_pct"]),
+                "volume": int(num(ext["volume"])) if ext.get("volume") else None,
+                "time": at.isoformat(timespec="seconds"), "session": _session(at), "source": "cnbc"}
+        except (KeyError, ValueError):
+            continue  # a malformed row costs that ticker only
+    return out
+
+
+def _add_extended(result):
+    """Attach `extended` to each quote while the regular session is closed. Never fails the quote."""
+    if result.get("session_open"):
+        return result
+    quotes = [q for q in result["quotes"] if "error" not in q]
+    if not quotes:
+        return result
+    try:
+        extended = _cnbc_extended([q["ticker"] for q in quotes])
+    except (OSError, KeyError, ValueError) as e:
+        return {**result, "extended_error": str(e)}
+    for q in quotes:
+        q["extended"] = extended.get(q["ticker"])
+    return result
+
 
 _US_PERF = """
 import json, sys
@@ -127,10 +184,10 @@ def register(registry):
         return _run(_WALLS, getattr(ns, "snap_ts", ""), ns.symbol, getattr(ns, "expiry", ""))
 
     @registry.verb("stock", "us_quote", mode="read",
-                   desc="live price quote of US-listed stocks or ETFs (NYSE, Nasdaq): last price, open/high/low, volume, previous close, day change %, P/E and market cap",
+                   desc="live price quote of US-listed stocks or ETFs (NYSE, Nasdaq): last price, open/high/low, volume, previous close, day change %, P/E and market cap; outside regular hours also the pre-market, after-hours or overnight (all-night) price",
                    args=lambda p: p.add_argument("tickers", nargs="+", help="US tickers such as AAPL EWY SPY"))
     def us_quote(ns):
-        return _run(_US_QUOTE, *ns.tickers)
+        return _add_extended(_run(_US_QUOTE, *ns.tickers))
 
     def perf_args(p):
         p.add_argument("ticker", help="US ticker such as EWY or AAPL")
