@@ -83,6 +83,13 @@
     {"phrase": "store the FRED pull from safari", "expect": ["mac graph_metrics ingest_fred"], "source": "synonym"},
     {"phrase": "how much short position do fii have in kospi", "expect": ["mac kospi flows", "mac kospi pair"], "source": "transcript"},
     {"phrase": "we can backfill one month of data for kospi", "expect": ["mac kospi backfill"], "source": "transcript"},
+    {"phrase": "what graph runs are due today and is their input out", "expect": ["mac schedule due"], "source": "paraphrase"},
+    {"phrase": "list every scheduled job and its next due date", "expect": ["mac schedule list"], "source": "paraphrase"},
+    {"phrase": "record that the index inflows run finished and set the next due date", "expect": ["mac schedule done"], "source": "paraphrase"},
+    {"phrase": "mark the nsdl file as out so the scheduled job can run", "expect": ["mac schedule confirm"], "source": "paraphrase"},
+    {"phrase": "add a recurring scheduled job for a graph skill", "expect": ["mac schedule add"], "source": "paraphrase"},
+    {"phrase": "seed the run schedule with the first jobs", "expect": ["mac schedule seed"], "source": "paraphrase"},
+    {"phrase": "preview the dates a monthly cadence produces", "expect": ["mac schedule preview"], "source": "paraphrase"},
     {"phrase": "book a table for dinner tonight", "expect": [], "source": "negative"},
     {"phrase": "mom birthday plan", "expect": [], "source": "negative"}
   ]

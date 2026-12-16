@@ -35,6 +35,7 @@ ALLOWED_HOSTS = (
     "nseindia.in",
     "nsearchives.nseindia.in",
     "nseindia.com",
+    "amfiindia.com",
     "api.stlouisfed.org",
     "fred.stlouisfed.org",
     "query1.finance.yahoo.com",
