@@ -113,9 +113,12 @@ def register(registry):
         p.add_argument("--blocked", action="store_true", default=UNSET, help="only calls a hook gate denied")
         p.add_argument("--unpaired", action="store_true", default=UNSET,
                        help="only calls with no recorded outcome (includes failed/interrupted ones)")
+        p.add_argument("--unreviewed", action="store_true", default=UNSET,
+                       help="only calls no hook gate reviewed (decision none) in bypassPermissions/dontAsk/acceptEdits")
+        p.add_argument("--mode", default=UNSET, help="comma-separated permission modes for --unreviewed")
 
     @registry.verb("hooks", "tool_audit", mode="read",
                    desc="audit log of every tool call in Claude Code sessions, not only Bash: time, session, tool, masked input, gate denial",
                    args=tool_audit_args)
     def tool_audit(ns):
-        return call("tool_audit", "find", **given(ns, ("search", "tool", "since", "session", "blocked", "unpaired", "limit")))
+        return call("tool_audit", "find", **given(ns, ("search", "tool", "since", "session", "blocked", "unpaired", "unreviewed", "mode", "limit")))
