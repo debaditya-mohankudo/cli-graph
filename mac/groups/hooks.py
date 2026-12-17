@@ -111,9 +111,11 @@ def register(registry):
         p.add_argument("--since", default=UNSET, help="local YYYY-MM-DD[ HH:MM[:SS]]")
         p.add_argument("--session", default=UNSET, help="session id or its first characters")
         p.add_argument("--blocked", action="store_true", default=UNSET, help="only calls a hook gate denied")
+        p.add_argument("--unpaired", action="store_true", default=UNSET,
+                       help="only calls with no recorded outcome (includes failed/interrupted ones)")
 
     @registry.verb("hooks", "tool_audit", mode="read",
                    desc="audit log of every tool call in Claude Code sessions, not only Bash: time, session, tool, masked input, gate denial",
                    args=tool_audit_args)
     def tool_audit(ns):
-        return call("tool_audit", "find", **given(ns, ("search", "tool", "since", "session", "blocked", "limit")))
+        return call("tool_audit", "find", **given(ns, ("search", "tool", "since", "session", "blocked", "unpaired", "limit")))
