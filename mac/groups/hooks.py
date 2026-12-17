@@ -116,12 +116,26 @@ def register(registry):
         p.add_argument("--unreviewed", action="store_true", default=UNSET,
                        help="only calls no hook gate reviewed (decision none) in bypassPermissions/dontAsk/acceptEdits")
         p.add_argument("--mode", default=UNSET, help="comma-separated permission modes for --unreviewed")
+        p.add_argument("--watched", action="store_true", default=UNSET,
+                       help="only calls flagged as writing a settings or hook file (a heuristic flag, never a decision)")
 
     @registry.verb("hooks", "tool_audit", mode="read",
                    desc="audit log of every tool call in Claude Code sessions, not only Bash: time, session, tool, masked input, gate denial",
                    args=tool_audit_args)
     def tool_audit(ns):
-        return call("tool_audit", "find", **given(ns, ("search", "tool", "since", "session", "blocked", "unpaired", "unreviewed", "mode", "limit")))
+        return call("tool_audit", "find", **given(ns, ("search", "tool", "since", "session", "blocked", "unpaired", "unreviewed", "mode", "watched", "limit")))
+
+    def file_hash_args(p):
+        p.add_argument("--since", default=UNSET, help="local YYYY-MM-DD[ HH:MM[:SS]]")
+        p.add_argument("--path", default=UNSET, help="substring of the resolved file path")
+        p.add_argument("--kind", default=UNSET, choices=("first", "changed", "missing", "restored"),
+                       help="first rows are the baseline, not changes")
+
+    @registry.verb("hooks", "file_hash", mode="read",
+                   desc="changes to settings.json, settings.local.json, hook files and *_audit.py seen by SessionStart: path, kind, old and new sha256",
+                   args=file_hash_args)
+    def file_hash(ns):
+        return call("file_hash", "find", **given(ns, ("since", "path", "kind", "limit")))
 
     def audit_gaps_args(p):
         p.add_argument("--since", default=UNSET, help="local YYYY-MM-DD (default today); bounds the transcript scan")
