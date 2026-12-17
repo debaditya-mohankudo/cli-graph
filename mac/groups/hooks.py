@@ -103,3 +103,17 @@ def register(registry):
                    args=audit_args)
     def bash_audit(ns):
         return call("bash_audit", "find", **given(ns, ("search", "since", "session", "blocked", "limit")))
+
+    # Every-tool audit (claude-hooks src/tools/tool_audit.py, task:d9935ce0): Read, Edit, Write, MCP and the rest.
+    def tool_audit_args(p):
+        p.add_argument("--search", default=UNSET, help="substring of the masked tool input")
+        p.add_argument("--tool", default=UNSET, help="exact tool name, e.g. Edit or mcp__server__tool")
+        p.add_argument("--since", default=UNSET, help="local YYYY-MM-DD[ HH:MM[:SS]]")
+        p.add_argument("--session", default=UNSET, help="session id or its first characters")
+        p.add_argument("--blocked", action="store_true", default=UNSET, help="only calls a hook gate denied")
+
+    @registry.verb("hooks", "tool_audit", mode="read",
+                   desc="audit log of every tool call in Claude Code sessions, not only Bash: time, session, tool, masked input, gate denial",
+                   args=tool_audit_args)
+    def tool_audit(ns):
+        return call("tool_audit", "find", **given(ns, ("search", "tool", "since", "session", "blocked", "limit")))
