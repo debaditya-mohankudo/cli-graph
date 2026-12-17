@@ -112,7 +112,7 @@ def register(registry):
         p.add_argument("--session", default=UNSET, help="session id or its first characters")
         p.add_argument("--blocked", action="store_true", default=UNSET, help="only calls a hook gate denied")
         p.add_argument("--unpaired", action="store_true", default=UNSET,
-                       help="only calls with no recorded outcome (includes failed/interrupted ones)")
+                       help="only calls with no recorded outcome; a failed call has an is_error=1 outcome (PostToolUseFailure) and is not listed, a user-cancelled one is documented to fire neither hook (not verified live) and may still be listed")
         p.add_argument("--unreviewed", action="store_true", default=UNSET,
                        help="only calls no hook gate reviewed (decision none) in bypassPermissions/dontAsk/acceptEdits")
         p.add_argument("--mode", default=UNSET, help="comma-separated permission modes for --unreviewed")
