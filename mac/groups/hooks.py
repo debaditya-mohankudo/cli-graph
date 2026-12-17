@@ -122,3 +122,14 @@ def register(registry):
                    args=tool_audit_args)
     def tool_audit(ns):
         return call("tool_audit", "find", **given(ns, ("search", "tool", "since", "session", "blocked", "unpaired", "unreviewed", "mode", "limit")))
+
+    def audit_gaps_args(p):
+        p.add_argument("--since", default=UNSET, help="local YYYY-MM-DD (default today); bounds the transcript scan")
+        p.add_argument("--min-unpaired", dest="min_unpaired", type=int, default=UNSET,
+                       help="per-session unpaired count that earns a listing (default 5)")
+
+    @registry.verb("hooks", "audit_gaps", mode="read",
+                   desc="where the tool audit is missing data, per day: calls with no outcome, audit write failures, transcript tool calls the audit never saw",
+                   args=audit_gaps_args)
+    def audit_gaps(ns):
+        return call("tool_audit", "gaps", **given(ns, ("since", "min_unpaired")))
