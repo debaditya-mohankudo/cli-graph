@@ -144,6 +144,30 @@ class KittyTest(unittest.TestCase):
         self.assertEqual(fake.calls[0][0], ("launch", "--type=tab", "--tab-title=t", "--cwd=/w"))
         self.assertEqual(json.loads(out)["window"], 9)
 
+    def test_image_launches_a_tab_that_draws_the_file_with_icat(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            img = Path(d) / "a b.png"
+            img.write_bytes(b"x")
+            fake = Fake()
+            status, out, _ = mac(fake, "image", str(img))
+            args = fake.calls[0][0]
+            self.assertEqual(status, 0)
+            self.assertEqual(args[:4], ("launch", "--type=tab", "--tab-title=a b.png", "sh"))
+            self.assertIn("kitten icat '" + str(img.resolve()) + "'", args[-1])
+            self.assertEqual(json.loads(out)["tab"], 5)
+
+    def test_image_refuses_a_missing_file_and_a_non_image_before_opening_a_tab(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            txt = Path(d) / "a.txt"
+            txt.write_text("x")
+            for path in (str(Path(d) / "none.png"), str(txt)):
+                fake = Fake()
+                status, _, _ = mac(fake, "image", path)
+                self.assertEqual(status, 2, path)
+                self.assertEqual(fake.calls, [])
+
     def test_scheduled_retry_is_one_visible_one_liner(self):
         _, out, _ = mac(Fake(), "run", "--tab", "5", "fetch", "--at", "2099-01-01T19:30", "--retry", "4",
                         "--every", "10m", "--until", "test -s out.json", "--dry-run")

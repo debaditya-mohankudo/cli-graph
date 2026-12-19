@@ -37,6 +37,12 @@ COMM_LIST = "kitty-comm"
 COMM_TITLE = re.compile(r"\[([^\]]+?) -> ([^\]]+?)\] (.*)")
 COMM_ID = re.compile(r"\(id (x-apple-reminder://[^)\s]+)\)\s*$")
 COMM_DUE_MIN = 1
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".heic", ".svg"}
+
+
+def image_command(path):
+    """Shell line for the image tab: draw the file with kitty's graphics protocol, then wait for Enter."""
+    return f"kitten icat {shlex.quote(path)}; echo; read -r _"
 
 
 def _socket():
@@ -301,6 +307,28 @@ def register(registry):
                         "(true for a claude session tab, which the other verbs refuse)")
     def tabs(ns):
         return _tabs()
+
+    def image_args(p):
+        p.add_argument("path", help="image file (png, jpg, gif, webp, bmp, tiff, heic, svg)")
+        p.add_argument("--title", default=None, help="tab title (default: the file name)")
+
+    @registry.verb("kitty", "image", mode="write",
+                   desc="show an image file in a new kitty tab through the kitty graphics protocol "
+                        "(kitten icat); the tab waits for Enter, then closes. Returns the tab and window ids",
+                   args=image_args)
+    def image(ns):
+        path = Path(ns.path).expanduser().resolve()
+        if not path.is_file():
+            raise Failure("usage", f"not a file: {path}", 2)
+        if path.suffix.lower() not in IMAGE_SUFFIXES:
+            raise Failure("usage", f"not an image suffix ({path.suffix or 'none'}): {path}", 2)
+        title = ns.title or path.name
+        window = int(_kitten("launch", "--type=tab", f"--tab-title={title}",
+                             "sh", "-c", image_command(str(path))).strip())
+        tab = next((r["tab"] for r in _tabs() if r["window"] == window), None)
+        if tab is None:
+            raise Failure("tool_error", f"launched window {window} but found no tab for it")
+        return {"tab": tab, "window": window, "title": title, "path": str(path)}
 
     def open_args(p):
         p.add_argument("--title", required=True, help="tab title")
