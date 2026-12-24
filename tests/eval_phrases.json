@@ -91,6 +91,7 @@
     {"phrase": "seed the run schedule with the first jobs", "expect": ["mac schedule seed"], "source": "paraphrase"},
     {"phrase": "preview the dates a monthly cadence produces", "expect": ["mac schedule preview"], "source": "paraphrase"},
     {"phrase": "which files did Claude edit in that session", "expect": ["mac hooks tool_audit"], "source": "paraphrase"},
+    {"phrase": "make a parquet copy of the graph metrics database", "expect": ["mac sqlite export_parquet"], "source": "paraphrase"},
     {"phrase": "book a table for dinner tonight", "expect": [], "source": "negative"},
     {"phrase": "mom birthday plan", "expect": [], "source": "negative"}
   ]

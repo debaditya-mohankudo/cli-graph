@@ -110,6 +110,53 @@ class SqliteTest(unittest.TestCase):
             with self.assertRaises(Failure) as ctx:
                 mod.query(enc, "DELETE FROM t", 10)
             self.assertEqual(ctx.exception.code, "blocked")
+            with self.assertRaises(Failure) as ctx:
+                mod.export_parquet(enc)
+            self.assertEqual(ctx.exception.code, "blocked")
+            self.assertEqual(list(self.dir.glob("*.parquet")), [])
+
+    def test_export_parquet_copies_every_real_table_and_leaves_the_database(self):
+        import pyarrow.parquet as pq
+        before = self.digest()
+        out = mod.export_parquet(self.db)
+        self.assertEqual([(e["table"], e["rows"]) for e in out["exported"]], [("t", 2)])  # not the FTS tables
+        target = self.dir / "plain.t.parquet"
+        self.assertEqual(pq.ParquetFile(target).read().to_pylist(), [
+            {"id": 1, "body": "x" * 600, "data": b"abc"}, {"id": 2, "body": "hello", "data": None}])
+        self.assertEqual(target.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(self.digest(), before)
+
+    def test_export_parquet_keeps_declared_types_for_empty_and_null_columns(self):
+        import pyarrow.parquet as pq
+        con = sqlite3.connect(self.db)
+        con.execute("CREATE TABLE e (a REAL, b TEXT)")
+        con.commit()
+        for _ in range(2):  # empty, then one row of NULLs
+            mod.export_parquet(self.db, ["e"])
+            schema = pq.ParquetFile(self.dir / "plain.e.parquet").schema_arrow
+            self.assertEqual([str(t) for t in schema.types], ["double", "string"])
+            con.execute("INSERT INTO e VALUES (NULL, NULL)")
+            con.commit()
+        con.close()
+
+    def test_a_failed_export_keeps_the_previous_files(self):
+        mod.export_parquet(self.db)
+        target = self.dir / "plain.t.parquet"
+        old = target.read_bytes()
+        con = sqlite3.connect(self.db)
+        con.execute("INSERT INTO t (body) VALUES ('new')")
+        con.execute("CREATE TABLE z (n INTEGER)")
+        con.execute("INSERT INTO z VALUES ('not a number')")
+        con.commit()
+        con.close()
+        with self.assertRaises(Failure) as ctx:
+            mod.export_parquet(self.db)  # t is staged before z fails
+        self.assertIn("z.n", ctx.exception.message)
+        self.assertEqual(target.read_bytes(), old)
+        self.assertEqual(list(self.dir.glob(".*.tmp")), [])
+        with self.assertRaises(Failure) as ctx:
+            mod.export_parquet(self.db, ["nope"])
+        self.assertEqual(ctx.exception.code, "not_found")
 
     def test_a_file_that_is_not_a_database_fails_cleanly(self):
         junk = self.dir / "junk.db"

@@ -8,8 +8,14 @@ Read-only is enforced by the engine, not by reading the SQL text: the file is op
 with the read-only flag, and an authorizer allows only reads, so ATTACH, PRAGMA and
 every write are refused before they run. One statement per call. Rows are printed,
 never written to the call log (only the arguments are).
+
+`export_parquet` reads the same way and writes only beside the database: one
+`<db file stem>.<table>.parquet` per table, a copy for analysis (task:0c50da5f). The
+SQLite file stays the store that writers use.
 """
 import argparse
+import os
+import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
@@ -158,6 +164,75 @@ def schema(path: Path, table: str | None = None) -> dict:
     return {"db": str(path), "tables": out}
 
 
+def _arrow_type(pa, declared: str):
+    """SQLite's affinity rules for the declared type; None lets pyarrow infer it. Declaring
+    it keeps an all-NULL column's type the same from one export to the next."""
+    declared = declared.upper()
+    if "INT" in declared:
+        return pa.int64()
+    if any(t in declared for t in ("CHAR", "CLOB", "TEXT")):
+        return pa.string()
+    if "BLOB" in declared:
+        return pa.binary()
+    if any(t in declared for t in ("REAL", "FLOA", "DOUB")):
+        return pa.float64()
+    return None
+
+
+def _arrow_table(pa, con, name: str):
+    quoted = '"' + name.replace('"', '""') + '"'
+    columns = [(c[1], c[2]) for c in con.execute(f"PRAGMA table_info({quoted})").fetchall()]
+    rows = con.execute(f"SELECT * FROM {quoted}").fetchall()
+    values = zip(*rows) if rows else [()] * len(columns)
+    arrays = []
+    for (column, declared), cells in zip(columns, values, strict=True):
+        try:
+            arrays.append(pa.array(cells, type=_arrow_type(pa, declared)))
+        except (pa.ArrowException, TypeError, ValueError, OverflowError) as e:
+            raise Failure("tool_error", f"{name}.{column} ({declared or 'no type'}): {e}") from e
+    return pa.table(arrays, names=[c for c, _ in columns])
+
+
+def export_parquet(path: Path, tables: list[str] | None = None) -> dict:
+    """Write each table to `<stem>.<table>.parquet` beside the database, readable by the owner only.
+    All tables come from one read transaction. Every file is written and read back under a
+    temporary name first, so a failure while reading or checking leaves the previous exports."""
+    if not encdb.is_plain(path):
+        raise Failure("blocked", f"{path.name} is encrypted; a Parquet copy would expose its contents")
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    con = _connect(path)
+    staged = []
+    try:
+        con.execute("BEGIN")
+        found = sorted(r[1] for r in con.execute("PRAGMA table_list").fetchall()
+                       if r[0] == "main" and r[2] == "table" and not r[1].startswith("sqlite_"))
+        missing = [t for t in tables or () if t not in found]
+        if missing:
+            raise Failure("not_found", f"no table {', '.join(missing)} in {path.name}; it has: {', '.join(found)}")
+        for name in dict.fromkeys(tables or found):
+            if "/" in name:
+                raise Failure("usage", f"table name {name!r} cannot be used in a file name")
+            data = _arrow_table(pa, con, name)
+            fd, tmp = tempfile.mkstemp(prefix=f".{path.stem}.{name}.", suffix=".tmp", dir=path.parent)
+            os.close(fd)
+            staged.append((name, data.num_rows, Path(tmp)))
+            pq.write_table(data, tmp, compression="zstd")
+            if not pq.ParquetFile(tmp).read().equals(data):
+                raise Failure("tool_error", f"{name}: the Parquet file does not match the table")
+        out = []
+        for name, rows, tmp in staged:
+            target = path.with_name(f"{path.stem}.{name}.parquet")
+            tmp.replace(target)
+            out.append({"table": name, "rows": rows, "path": str(target), "bytes": target.stat().st_size})
+    finally:
+        con.close(True)
+        for _, _, tmp in staged:
+            tmp.unlink(missing_ok=True)
+    return {"db": str(path), "exported": out}
+
+
 def listing() -> list[dict]:
     out = []
     for p in _discover():
@@ -199,3 +274,13 @@ def register(registry):
                    args=query_args)
     def query_verb(ns):
         return query(_resolve(ns.db), ns.sql, ns.limit or DEFAULT_LIMIT, getattr(ns, "full", False))
+
+    def export_args(p):
+        db_arg(p)
+        p.add_argument("tables", nargs="*", help="only these tables (default: all)")
+
+    @registry.verb("sqlite", "export_parquet", mode="write",
+                   desc="export the tables of a plain SQLite database to Parquet files beside it for fast analysis, replacing the previous export; the database is not changed and an encrypted one is refused",
+                   args=export_args)
+    def export_parquet_verb(ns):
+        return export_parquet(_resolve(ns.db), ns.tables)
