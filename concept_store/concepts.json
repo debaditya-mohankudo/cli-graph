@@ -77,6 +77,51 @@
         "generated-group-verbs"
       ]
     },
+    "encdb-shared-sqlite-opener": {
+      "confidence": 0.8,
+      "contracts": [
+        "A missing or empty file opens as plain SQLite.",
+        "A missing, malformed or still git-crypt-locked key file raises EncDBError; there is no plaintext fallback.",
+        "The adapter raises sqlite3.OperationalError/IntegrityError in place of apsw errors."
+      ],
+      "created_at": "2026-12-24T16:50:02.441287+00:00",
+      "description": "open_db(path) opens a personal SQLite file whether plain (stdlib sqlite3) or SQLCipher-encrypted (apsw-sqlite3mc behind a sqlite3-shaped adapter). task-framework loads this file by path; claude-hooks carries a vendored copy (src/encdb.py) that must be re-synced after a change here.",
+      "evidence": [
+        "tests/test_encdb.py",
+        "tests/test_encdb_key_cache.py"
+      ],
+      "invariants": [
+        "The only key is secrets/memory.key, stored git-crypt-encrypted in the repo; encrypted iCloud snapshots cannot be opened without it.",
+        "Known hazard: is_plain() and _open_cached() open and close the DB file directly, which drops POSIX locks held by other connections in the same process. Safe in one-shot mac commands; unsafe in a long-lived process that already has the file open (task:8b0561d1)."
+      ],
+      "last_validated": "2026-12-24T16:50:02.441298+00:00",
+      "module": "mac/encdb.py",
+      "name": "encdb-shared-sqlite-opener",
+      "related": []
+    },
+    "encdb-status-migrate-backup": {
+      "confidence": 0.8,
+      "contracts": [
+        "backup encrypts the snapshot when the source is encrypted or --encrypt is passed; for the plain live memory and tasks DBs the script must pass --encrypt or plaintext syncs to iCloud.",
+        "A snapshot whose table counts or integrity_check do not match the source is deleted and the command fails.",
+        "A prune that cannot delete an old snapshot raises instead of passing silently."
+      ],
+      "created_at": "2026-12-24T16:50:05.787427+00:00",
+      "description": "The mac encdb verbs: status reports each registered DB as plain or encrypted with its decision, migrate encrypts a file in place, backup writes a verified snapshot and prunes old ones. ~/bin/backup_sqlite_snapshots.sh calls backup daily at 04:00.",
+      "evidence": [
+        "tests/test_encdb_group.py"
+      ],
+      "invariants": [
+        "migrate swaps the file in only after the encrypted copy matches; on any mismatch the original is untouched.",
+        "There is no decrypt verb: restoring an encrypted snapshot over a plain live DB needs PRAGMA rekey='' on a copy first."
+      ],
+      "last_validated": "2026-12-24T16:50:05.787465+00:00",
+      "module": "mac/groups/encdb.py",
+      "name": "encdb-status-migrate-backup",
+      "related": [
+        "encdb-shared-sqlite-opener"
+      ]
+    },
     "find-cli": {
       "confidence": 0.8,
       "contracts": [
@@ -654,6 +699,6 @@
     }
   },
   "meta": {
-    "updated_at": "2026-12-24T15:26:51.945332+00:00"
+    "updated_at": "2026-12-24T16:50:05.787592+00:00"
   }
 }
