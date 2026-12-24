@@ -21,10 +21,10 @@ CLAUDE = Path.home() / ".claude"
 
 # name -> (path, decision, why)
 REGISTRY = {
-    "memory": (CLAUDE / "MEMORY.sqlite", "migrate",
-               "the goal of the task; migrate once the prompt hook, mac memory and the scripts open via mac.encdb"),
+    "memory": (CLAUDE / "MEMORY.sqlite", "leave",
+               "decrypted 2026-12-24 so other repos need no key (task:ea6877ef); daily snapshots to iCloud are encrypted"),
     "tasks": (Path.home() / ".taskfw" / "tasks.db", "leave",
-              "taskfw store, 31 MB, encrypted live since 2026-11-12 (taskfw opens it via the encrypted-aware opener); daily snapshots to iCloud are encrypted too (task:8b0561d1)"),
+              "taskfw store; decrypted 2026-12-24 so taskfw needs no key or cli-graph opener (task:ea6877ef); daily snapshots to iCloud are encrypted"),
     "server_memory": (CLAUDE / "server_memory.sqlite", "leave",
                       "hook-server event log, rolling ~1000 events, not synced; readers not yet on the opener"),
     "tool_hints": (CLAUDE / "mac_tool_calls.sqlite", "leave",
