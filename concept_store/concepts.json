@@ -82,19 +82,22 @@
       "contracts": [
         "A missing or empty file opens as plain SQLite.",
         "A missing, malformed or still git-crypt-locked key file raises EncDBError; there is no plaintext fallback.",
-        "The adapter raises sqlite3.OperationalError/IntegrityError in place of apsw errors."
+        "The adapter raises sqlite3.OperationalError/IntegrityError in place of apsw errors.",
+        "Opening a file again leaves the locks of connections this process already holds through open_db in place, plain or encrypted (task:675629ed)."
       ],
       "created_at": "2026-12-24T16:50:02.441287+00:00",
       "description": "open_db(path) opens a personal SQLite file whether plain (stdlib sqlite3) or SQLCipher-encrypted (apsw-sqlite3mc behind a sqlite3-shaped adapter). task-framework loads this file by path; claude-hooks carries a vendored copy (src/encdb.py) that must be re-synced after a change here.",
       "evidence": [
         "tests/test_encdb.py",
-        "tests/test_encdb_key_cache.py"
+        "tests/test_encdb_key_cache.py",
+        "tests/test_encdb_locks.py"
       ],
       "invariants": [
         "The only key is secrets/memory.key, stored git-crypt-encrypted in the repo; encrypted iCloud snapshots cannot be opened without it.",
-        "Known hazard: is_plain() and _open_cached() open and close the DB file directly, which drops POSIX locks held by other connections in the same process. Safe in one-shot mac commands; unsafe in a long-lived process that already has the file open (task:8b0561d1)."
+        "The header and salt are read only through _head(), whose descriptor (one per device and inode) is never closed: closing any descriptor drops the process's POSIX locks. The cost is one open descriptor per distinct file until exit.",
+        "Never probe a file with the SQLite library that may not be holding it. stdlib sqlite3 and apsw cannot see each other's locks; a stdlib probe of a file apsw holds deletes its WAL."
       ],
-      "last_validated": "2026-12-24T16:50:02.441298+00:00",
+      "last_validated": "2026-12-24T17:06:17.427242+00:00",
       "module": "mac/encdb.py",
       "name": "encdb-shared-sqlite-opener",
       "related": []
@@ -699,6 +702,6 @@
     }
   },
   "meta": {
-    "updated_at": "2026-12-24T16:50:05.787592+00:00"
+    "updated_at": "2026-12-24T17:06:17.427323+00:00"
   }
 }
