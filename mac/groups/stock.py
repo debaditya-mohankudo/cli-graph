@@ -120,9 +120,9 @@ def _add_extended(result):
 
 _US_PERF = """
 import json, sys
-import yfinance as yf
+from stock_tracker.utils.settled_close import daily_closes
 t, n = sys.argv[1].upper(), int(sys.argv[2])
-h = yf.Ticker(t).history(period="2y")["Close"].dropna()
+h = daily_closes(t, period="2y", adjusted=True)
 if len(h) < 30:
     raise SystemExit(f"not enough history for {t}")
 last = float(h.iloc[-1])
